@@ -53,4 +53,11 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(run(self.db,'gate',{'event_id':'forged-intent','op':'intent','id':'forged-intent','consumer':'ctrl','name':'work','uid':'forged','action':'delete','session':'s1'})['decision'],'intent_blocked')
         self.assertEqual(run(self.db,'mirror',{'event_id':'page-two','op':'page','id':'page-two','session':'s2-partial','snapshot':'snap2b','page':2,'last_page':2,'items':[]})['decision'],'page_accepted')
         self.assertEqual(run(self.db,'mirror',{'event_id':'finish-forged','op':'finish','session':'s2-partial'})['decision'],'snapshot_source_mismatch')
+    def test_increment_requires_delivered_watch_evidence(self):
+        self.apply('history','normal');self.apply('mirror','normal')
+        run(self.db,'history',{'event_id':'h3','op':'write','id':'h3','name':'work','uid':'u1','version':3,'action':'put','body':'c'})
+        self.assertEqual(run(self.db,'mirror',{'event_id':'apply-without-watch','op':'apply','session':'s1','resource_version':'h3'})['decision'],'increment_gap')
+        run(self.db,'history',{'event_id':'e3','op':'deliver','id':'e3','consumer':'ctrl','resource':'workloads','resource_version':'h3','version':3})
+        self.assertEqual(run(self.db,'mirror',{'event_id':'apply-with-watch','op':'apply','session':'s1','resource_version':'h3'})['decision'],'mirror_advanced')
+        self.assertEqual(one(self.db,"SELECT cursor FROM sync_sessions WHERE id='s1'")['cursor'],3)
 

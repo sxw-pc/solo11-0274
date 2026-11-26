@@ -41,7 +41,8 @@ def handle(db,x):
         s=one(db,'SELECT * FROM sync_sessions WHERE id=?',(x['session'],))
         e=one(db,'SELECT * FROM resource_versions WHERE id=?',(x['resource_version'],))
         mark=one(db,'SELECT MAX(through) v FROM compact_marks WHERE resource=?',(s['resource'],)) if s else None
-        if not s or not e or s['status']!='trusted' or (mark['v'] is not None and s['cursor']<mark['v']) or e['version']!=s['cursor']+1:return {'decision':'increment_gap'}
+        delivered=one(db,"SELECT 1 FROM watch_events WHERE consumer=? AND version=? AND resource=? AND status='delivered'",(s['consumer'],e['version'],e['id'])) if s and e else None
+        if not s or not e or not delivered or s['status']!='trusted' or (mark['v'] is not None and s['cursor']<mark['v']) or e['version']!=s['cursor']+1:return {'decision':'increment_gap'}
         db.execute('UPDATE sync_sessions SET cursor=? WHERE id=?',(e['version'],s['id']))
         if e['action']=='delete':db.execute("UPDATE mirror_entries SET status='deleted',version=? WHERE consumer=? AND name=? AND uid=?",(e['version'],s['consumer'],e['name'],e['uid']))
         else:db.execute('INSERT INTO mirror_entries VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET uid=excluded.uid,version=excluded.version,status=excluded.status',(s['consumer']+':'+e['name'],s['consumer'],e['name'],e['uid'],e['version'],'visible'))

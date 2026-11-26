@@ -1,0 +1,27 @@
+[
+  {
+    "event_id": "g1",
+    "op": "intent",
+    "id": "g1",
+    "consumer": "ctrl",
+    "name": "work",
+    "uid": "u1",
+    "action": "scale_down",
+    "session": "s1"
+  },
+  {
+    "event_id": "pr1",
+    "op": "prove",
+    "id": "pr1",
+    "intent": "g1"
+  },
+  {
+    "event_id": "ex1",
+    "op": "execute",
+    "id": "ex1",
+    "intent": "g1",
+    "proof": "pr1",
+    "uid": "u1",
+    "result": "scaled"
+  }
+]

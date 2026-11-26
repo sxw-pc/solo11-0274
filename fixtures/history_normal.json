@@ -1,0 +1,47 @@
+[
+  {
+    "event_id": "h1",
+    "op": "write",
+    "id": "h1",
+    "name": "work",
+    "uid": "u1",
+    "version": 1,
+    "action": "put",
+    "body": "a"
+  },
+  {
+    "event_id": "h2",
+    "op": "write",
+    "id": "h2",
+    "name": "work",
+    "uid": "u1",
+    "version": 2,
+    "action": "put",
+    "body": "b"
+  },
+  {
+    "event_id": "e1",
+    "op": "deliver",
+    "id": "e1",
+    "consumer": "ctrl",
+    "resource": "workloads",
+    "resource_version": "h1",
+    "version": 1
+  },
+  {
+    "event_id": "e2",
+    "op": "deliver",
+    "id": "e2",
+    "consumer": "ctrl",
+    "resource": "workloads",
+    "resource_version": "h2",
+    "version": 2
+  },
+  {
+    "event_id": "bm2",
+    "op": "bookmark",
+    "id": "bm2",
+    "consumer": "ctrl",
+    "version": 2
+  }
+]

@@ -1,0 +1,31 @@
+[
+  {
+    "event_id": "s1",
+    "op": "start",
+    "id": "s1",
+    "consumer": "ctrl",
+    "resource": "workloads",
+    "snapshot": "snap2",
+    "version": 2
+  },
+  {
+    "event_id": "pg1",
+    "op": "page",
+    "id": "pg1",
+    "session": "s1",
+    "snapshot": "snap2",
+    "page": 1,
+    "last_page": 1,
+    "items": [
+      {
+        "name": "work",
+        "uid": "u1"
+      }
+    ]
+  },
+  {
+    "event_id": "fin1",
+    "op": "finish",
+    "session": "s1"
+  }
+]

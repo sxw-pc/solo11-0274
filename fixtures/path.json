@@ -1,0 +1,204 @@
+[
+  {
+    "command": "history",
+    "input": {
+      "event_id": "h1",
+      "op": "write",
+      "id": "h1",
+      "name": "work",
+      "uid": "u1",
+      "version": 1,
+      "action": "put",
+      "body": "a"
+    }
+  },
+  {
+    "command": "history",
+    "input": {
+      "event_id": "h2",
+      "op": "write",
+      "id": "h2",
+      "name": "work",
+      "uid": "u1",
+      "version": 2,
+      "action": "put",
+      "body": "b"
+    }
+  },
+  {
+    "command": "history",
+    "input": {
+      "event_id": "e1",
+      "op": "deliver",
+      "id": "e1",
+      "consumer": "ctrl",
+      "resource": "workloads",
+      "resource_version": "h1",
+      "version": 1
+    }
+  },
+  {
+    "command": "history",
+    "input": {
+      "event_id": "e2",
+      "op": "deliver",
+      "id": "e2",
+      "consumer": "ctrl",
+      "resource": "workloads",
+      "resource_version": "h2",
+      "version": 2
+    }
+  },
+  {
+    "command": "history",
+    "input": {
+      "event_id": "bm2",
+      "op": "bookmark",
+      "id": "bm2",
+      "consumer": "ctrl",
+      "version": 2
+    }
+  },
+  {
+    "command": "mirror",
+    "input": {
+      "event_id": "s1",
+      "op": "start",
+      "id": "s1",
+      "consumer": "ctrl",
+      "resource": "workloads",
+      "snapshot": "snap2",
+      "version": 2
+    }
+  },
+  {
+    "command": "mirror",
+    "input": {
+      "event_id": "pg1",
+      "op": "page",
+      "id": "pg1",
+      "session": "s1",
+      "snapshot": "snap2",
+      "page": 1,
+      "last_page": 1,
+      "items": [
+        {
+          "name": "work",
+          "uid": "u1"
+        }
+      ]
+    }
+  },
+  {
+    "command": "mirror",
+    "input": {
+      "event_id": "fin1",
+      "op": "finish",
+      "session": "s1"
+    }
+  },
+  {
+    "command": "gate",
+    "input": {
+      "event_id": "g1",
+      "op": "intent",
+      "id": "g1",
+      "consumer": "ctrl",
+      "name": "work",
+      "uid": "u1",
+      "action": "scale_down",
+      "session": "s1"
+    }
+  },
+  {
+    "command": "gate",
+    "input": {
+      "event_id": "pr1",
+      "op": "prove",
+      "id": "pr1",
+      "intent": "g1"
+    }
+  },
+  {
+    "command": "gate",
+    "input": {
+      "event_id": "ex1",
+      "op": "execute",
+      "id": "ex1",
+      "intent": "g1",
+      "proof": "pr1",
+      "uid": "u1",
+      "result": "scaled"
+    }
+  },
+  {
+    "command": "history",
+    "input": {
+      "event_id": "hc",
+      "op": "compact",
+      "id": "hc",
+      "resource": "workloads",
+      "through": 3,
+      "at": 30
+    }
+  },
+  {
+    "command": "history",
+    "input": {
+      "event_id": "e-old",
+      "op": "deliver",
+      "id": "e-old",
+      "consumer": "ctrl",
+      "resource": "workloads",
+      "resource_version": "h2",
+      "version": 2
+    }
+  },
+  {
+    "command": "mirror",
+    "input": {
+      "event_id": "pg-bad",
+      "op": "page",
+      "id": "pg-bad",
+      "session": "s1",
+      "snapshot": "snap3",
+      "page": 2,
+      "last_page": 2,
+      "items": []
+    }
+  },
+  {
+    "command": "gate",
+    "input": {
+      "event_id": "g2",
+      "op": "intent",
+      "id": "g2",
+      "consumer": "ctrl",
+      "name": "work",
+      "uid": "u1",
+      "action": "delete",
+      "session": "s1"
+    }
+  },
+  {
+    "command": "gate",
+    "input": {
+      "event_id": "pr2",
+      "op": "prove",
+      "id": "pr2",
+      "intent": "g2"
+    }
+  },
+  {
+    "command": "gate",
+    "input": {
+      "event_id": "ex2",
+      "op": "execute",
+      "id": "ex2",
+      "intent": "g2",
+      "proof": "pr1",
+      "uid": "u1",
+      "result": "deleted"
+    }
+  }
+]

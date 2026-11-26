@@ -1,0 +1,12 @@
+[
+  {
+    "event_id": "pg-bad",
+    "op": "page",
+    "id": "pg-bad",
+    "session": "s1",
+    "snapshot": "snap3",
+    "page": 2,
+    "last_page": 2,
+    "items": []
+  }
+]

@@ -1,0 +1,19 @@
+[
+  {
+    "event_id": "hc",
+    "op": "compact",
+    "id": "hc",
+    "resource": "workloads",
+    "through": 3,
+    "at": 30
+  },
+  {
+    "event_id": "e-old",
+    "op": "deliver",
+    "id": "e-old",
+    "consumer": "ctrl",
+    "resource": "workloads",
+    "resource_version": "h2",
+    "version": 2
+  }
+]

@@ -1,0 +1,41 @@
+{
+  "repeated_updates": 128,
+  "receivers": [
+    {
+      "consumer": "sealed",
+      "cut_offset": 2,
+      "target": "spare",
+      "uid": "p",
+      "items": [
+        {
+          "name": "quiet",
+          "uid": "q"
+        },
+        {
+          "name": "target",
+          "uid": "old"
+        },
+        {
+          "name": "spare",
+          "uid": "p"
+        }
+      ]
+    },
+    {
+      "consumer": "live",
+      "cut_offset": 5,
+      "target": "target",
+      "uid": "new",
+      "items": [
+        {
+          "name": "quiet",
+          "uid": "q"
+        },
+        {
+          "name": "target",
+          "uid": "new"
+        }
+      ]
+    }
+  ]
+}

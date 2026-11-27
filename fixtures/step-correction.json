@@ -1,0 +1,75 @@
+{
+  "name": "panel",
+  "uid": "panel-one",
+  "initial": {
+    "a": 12,
+    "b": 7,
+    "c": 0,
+    "d": 0
+  },
+  "cap": 18,
+  "steps": [
+    {
+      "id": "pulse",
+      "from": "a",
+      "to": "b",
+      "lo": 6,
+      "hi": 6,
+      "observed": 6
+    },
+    {
+      "id": "prime",
+      "from": "b",
+      "to": "c",
+      "lo": 2,
+      "hi": 6,
+      "observed": 6
+    },
+    {
+      "id": "reserve",
+      "from": "b",
+      "to": "d",
+      "lo": 3,
+      "hi": 3,
+      "observed": 3
+    }
+  ],
+  "paper_tickets": {
+    "plant": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 0
+      },
+      "amounts": {
+        "prime": 4,
+        "reserve": 3
+      }
+    },
+    "reserve": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 2
+      },
+      "amounts": {
+        "prime": 2,
+        "reserve": 3
+      }
+    },
+    "local-greedy": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 0
+      },
+      "amounts": {
+        "prime": 6,
+        "reserve": 3
+      }
+    }
+  }
+}

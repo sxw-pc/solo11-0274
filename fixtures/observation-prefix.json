@@ -1,0 +1,13 @@
+{
+  "left": ["a","b","x","y","z"],
+  "right": ["b","a","y","x","z"],
+  "actions": {
+    "a": {"primary":"seed-a","reads":[],"writes":{"alpha":4}},
+    "b": {"primary":"seed-b","reads":[],"writes":{"bravo":5}},
+    "x": {"primary":"setter","reads":[],"writes":{"A":9}},
+    "y": {"primary":"reader","reads":["A"],"writes":{}},
+    "z": {"primary":"observer","reads":["alpha","bravo"],"writes":{}}
+  },
+  "watchable": ["a","b","z"],
+  "revised_watchable": ["a","b","x","y","z"]
+}

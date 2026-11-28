@@ -1,0 +1,411 @@
+{
+  "board": {
+    "name": "panel",
+    "uid": "panel-one",
+    "cap": 18,
+    "initial": {
+      "a": 12,
+      "b": 7,
+      "c": 0,
+      "d": 0
+    },
+    "steps": [
+      {
+        "id": "pulse",
+        "from": "a",
+        "to": "b",
+        "lo": 6,
+        "hi": 6,
+        "observed": 6
+      },
+      {
+        "id": "prime",
+        "from": "b",
+        "to": "c",
+        "lo": 2,
+        "hi": 6,
+        "observed": 6
+      },
+      {
+        "id": "reserve",
+        "from": "b",
+        "to": "d",
+        "lo": 3,
+        "hi": 3,
+        "observed": 3
+      }
+    ]
+  },
+  "seats": {
+    "empty-restore": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 0
+      },
+      "expect": {
+        "decision": "correction_written",
+        "amounts": {
+          "prime": 4,
+          "reserve": 3
+        },
+        "levels": {
+          "a": 12,
+          "b": 0,
+          "c": 4,
+          "d": 3
+        },
+        "mirror": {
+          "uid": "panel-one",
+          "version": 5,
+          "status": "visible"
+        },
+        "before_version": 4,
+        "after_version": 5
+      }
+    },
+    "two-slot-reserve": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 2
+      },
+      "expect": {
+        "decision": "correction_written",
+        "amounts": {
+          "prime": 2,
+          "reserve": 3
+        },
+        "levels": {
+          "a": 12,
+          "b": 2,
+          "c": 2,
+          "d": 3
+        },
+        "mirror": {
+          "uid": "panel-one",
+          "version": 5,
+          "status": "visible"
+        },
+        "before_version": 4,
+        "after_version": 5
+      }
+    },
+    "suffix-before-observed": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 0
+      },
+      "mutate": {
+        "prime": {
+          "lo": 3,
+          "hi": 6,
+          "observed": 6
+        }
+      },
+      "expect": {
+        "decision": "correction_written",
+        "amounts": {
+          "prime": 4,
+          "reserve": 3
+        },
+        "levels": {
+          "a": 12,
+          "b": 0,
+          "c": 4,
+          "d": 3
+        },
+        "mirror": {
+          "uid": "panel-one",
+          "version": 5,
+          "status": "visible"
+        },
+        "before_version": 4,
+        "after_version": 5
+      }
+    },
+    "moved-source-reserve": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 0
+      },
+      "mutate": {
+        "reserve": {
+          "lo": 4,
+          "hi": 4,
+          "observed": 4
+        }
+      },
+      "expect": {
+        "decision": "correction_written",
+        "amounts": {
+          "prime": 3,
+          "reserve": 4
+        },
+        "levels": {
+          "a": 12,
+          "b": 0,
+          "c": 3,
+          "d": 4
+        },
+        "mirror": {
+          "uid": "panel-one",
+          "version": 5,
+          "status": "visible"
+        },
+        "before_version": 4,
+        "after_version": 5
+      }
+    },
+    "reattached-uid": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 0
+      },
+      "reattached": true,
+      "expect": {
+        "decision": "wrong_panel",
+        "before_version": 6,
+        "after_version": 6,
+        "cursor_after": 6
+      }
+    },
+    "underivable-floor": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 6
+      },
+      "expect": {
+        "decision": "no_complete_route",
+        "before_version": 4,
+        "after_version": 4,
+        "cursor_after": 4
+      }
+    },
+    "unknown-withdraw": {
+      "withdraw": [
+        "ghost"
+      ],
+      "floor": {
+        "b": 0
+      },
+      "expect": {
+        "decision": "unrecognized_step",
+        "before_version": 4,
+        "after_version": 4,
+        "cursor_after": 4
+      }
+    },
+    "retried-order": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 0
+      },
+      "retry": true,
+      "expect": {
+        "decision": "correction_written",
+        "amounts": {
+          "prime": 4,
+          "reserve": 3
+        },
+        "levels": {
+          "a": 12,
+          "b": 0,
+          "c": 4,
+          "d": 3
+        },
+        "before_version": 4,
+        "after_version": 5,
+        "retry_same": true
+      }
+    },
+    "mismatched-declared-line": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 0
+      },
+      "steps": [
+        {
+          "id": "prime",
+          "from": "b",
+          "to": "c",
+          "lo": 2,
+          "hi": 6,
+          "observed": 6
+        }
+      ],
+      "expect": {
+        "decision": "declared_steps_disagree_with_source",
+        "before_version": 4,
+        "after_version": 4,
+        "cursor_after": 4
+      }
+    },
+    "too-many-steps": {
+      "withdraw": [
+        "pulse"
+      ],
+      "floor": {
+        "b": 0
+      },
+      "steps": [
+        {
+          "id": "s0",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s1",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s2",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s3",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s4",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s5",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s6",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s7",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s8",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s9",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s10",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s11",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s12",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s13",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s14",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s15",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        },
+        {
+          "id": "s16",
+          "from": "a",
+          "to": "b",
+          "lo": 0,
+          "hi": 1,
+          "observed": 0
+        }
+      ],
+      "expect": {
+        "decision": "at most 16 ordered steps are supported",
+        "before_version": 4,
+        "after_version": 4,
+        "cursor_after": 4
+      }
+    }
+  }
+}

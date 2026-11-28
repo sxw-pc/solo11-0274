@@ -5,7 +5,7 @@ from . import MODULES
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('command',choices=[*MODULES,'demo','replay','report'])
+    p.add_argument('command',choices=[*MODULES,'demo','replay','report','step-correction'])
     p.add_argument('--db',default='demo.sqlite')
     p.add_argument('--fixture')
     p.add_argument('--op')
@@ -13,6 +13,10 @@ def main():
     a=p.parse_args()
     if a.command=='replay':
         result=replay(a.db)
+    elif a.command=='step-correction':
+        from .step_correction import main as step_main
+        step_main([a.fixture] if a.fixture else [])
+        return
     else:
         db=connect(a.db)
         if a.command=='report':result=rows(db,'SELECT * FROM events ORDER BY seq')

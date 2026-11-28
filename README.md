@@ -42,6 +42,10 @@
 
 `python -m watchcourt replay --db demo.sqlite`
 
+`python -m watchcourt step-correction --fixture fixtures/step-correction-regression.json`
+
+`python -B -m watchcourt.step_probe fixtures/step-correction.json`
+
 `python -m unittest discover -s tests -v`
 
 
@@ -49,6 +53,14 @@
 正常与失败 fixture 可按上述顺序在同一数据库中执行。demo 按完整业务依赖顺序加载 `fixtures/path.json`；建议对 demo 使用空数据库路径。
 
 每条命令必须有唯一 `event_id`。同一编号及内容重试返回原结果；同一编号不同内容返回 `event_identity_conflict`。事件输入、结果与业务表在一个 `BEGIN IMMEDIATE` 事务中写入。
+
+## 步序修正庭
+
+`watchcourt` 的 `correction` 命令记录一份撤单：只说明哪些已签步被撤回、交付时必须留下的备用底线，绝不读取纸票上预填的量。它从本地 `resource_versions` 的原生记录重读每步语义与观察量，从真实设备 UID 的起盘按原序回放保留步；每步只能在签给自己的 `lo..hi` 内移动，固定量不动，每步后各槽在 `0..cap` 且总量守恒，撤回步不复生效，保留步一个不缺，尾部满足备用底线。在整条保留后缀可履行的完整路线中，按原序逐步优先让本步最接近观察量，同距离优先较小量。
+
+有解时以 `old head + 1` 写为源版本，并在同一事务内经 `deliver` 与 `apply` 推进 `panel-one` 读数镜像；提交前确认镜像游标所见正是本次重算所用的 UID 与版本。无整条合法路线、旧签条串到重挂表盘（UID 不符）或镜像推进不成时，原头与游标都不动，不留部分修正。
+
+`step_probe` 用人工纸票实证真实落源与镜像（plant 交付 `a12/b0/c4/d3`、reserve 交付 `a12/b2/c2/d3`）；`step-correction` 走自动入口，跑 `fixtures/step-correction-regression.json` 的合成席位（两块成功合同、改动真实 reserve、重挂 UID、无解、未知名、超步数与重试）。全部只操作本地合成四槽盘：每盘至多四槽、每槽 0–32 格、至多 16 个有序步骤，不连接集群、网络或真实设备。
 
 replay 从原始事件重建独立内存数据库，比较每条决定和所有业务表；它校验的是本地确定性，不代表已接入真实 Kubernetes、云平台或硬件。
 

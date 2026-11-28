@@ -10,6 +10,7 @@ def connect(path):
     db.execute('PRAGMA busy_timeout=5000')
     db.execute('CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, command TEXT, event_id TEXT UNIQUE, input TEXT, result TEXT)')
     for mod in MODULES.values():db.executescript(mod.SCHEMA)
+    bootstrap_source_latest(db)
     return db
 
 def one(db,sql,args=()):
@@ -17,6 +18,28 @@ def one(db,sql,args=()):
     return dict(r) if r else None
 
 def rows(db,sql,args=()):return [dict(x) for x in db.execute(sql,args)]
+
+def bootstrap_source_latest(db):
+    """Derive the per-name latest index from a pre-existing ledger.
+
+    Runs as one transaction against the committed write history so that any
+    concurrent writer's events are either fully before or fully after the
+    build; the index and the raw events therefore always share one view.
+    New ledgers maintain the index inside each write transaction instead.
+    """
+    if one(db,'SELECT 1 FROM source_latest LIMIT 1') or not one(db,'SELECT 1 FROM resource_versions LIMIT 1'):return
+    with tx(db):
+        # Ordering by each name's first write reproduces the rowid order of the
+        # upsert path, so deterministic replay compares identical table state.
+        db.execute('''
+        INSERT INTO source_latest(name,uid,version,action)
+        SELECT rv.name,rv.uid,rv.version,rv.action
+        FROM resource_versions AS rv
+        JOIN (SELECT name,MIN(version) AS first_version FROM resource_versions GROUP BY name) AS first
+          ON rv.name=first.name
+        WHERE rv.version=(SELECT MAX(version) FROM resource_versions AS r2 WHERE r2.name=rv.name)
+        ORDER BY first.first_version
+        ''')
 
 @contextmanager
 def tx(db):

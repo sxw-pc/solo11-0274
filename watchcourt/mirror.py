@@ -26,9 +26,20 @@ def handle(db,x):
         s=one(db,'SELECT * FROM sync_sessions WHERE id=?',(x['session'],))
         pages=rows(db,'SELECT * FROM snapshot_pages WHERE session=?',(x['session'],))
         if not s or s['status']!='syncing' or not pages or sorted(p['page'] for p in pages)!=list(range(1,max(p['last_page'] for p in pages)+1)) or len({p['last_page'] for p in pages})!=1:return {'decision':'snapshot_incomplete'}
+        # The per-name cache is the authoritative name universe at this transaction
+        # view: names whose latest row is inside the boundary are proven present or
+        # deleted without touching the raw history. Only names whose newest write
+        # crosses the cut need a bounded point lookup into resource_versions.
         latest={}
-        for item in rows(db,'SELECT * FROM resource_versions WHERE version<=? ORDER BY version',(s['base_version'],)):
-            latest[item['name']]=item
+        over_boundary=[]
+        for item in rows(db,'SELECT * FROM source_latest'):
+            if item['version']<=s['base_version']:
+                latest[item['name']]=item
+            else:
+                over_boundary.append(item['name'])
+        for name in over_boundary:
+            item=one(db,'SELECT * FROM resource_versions WHERE name=? AND version<=? ORDER BY version DESC LIMIT 1',(name,s['base_version']))
+            if item:latest[name]=item
         expected={name:item['uid'] for name,item in latest.items() if item['action']!='delete'}
         actual={item['name']:item['uid'] for item in rows(db,'SELECT * FROM snapshot_items WHERE session=?',(s['id'],))}
         if actual!=expected:return {'decision':'snapshot_source_mismatch'}

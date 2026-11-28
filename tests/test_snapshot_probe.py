@@ -14,8 +14,10 @@ class SnapshotProbeTests(unittest.TestCase):
         with TemporaryDirectory() as temp:
             db = Path(temp) / 'snapshot.sqlite'
             result = probe(db, data)
-            self.assertEqual(result['sealed']['source_rows'], 130)
-            self.assertEqual(result['live']['source_rows'], 133)
+            # Bounded verification: the cache witnesses every name, and only the
+            # two names crossing the sealed boundary fall back to point lookups.
+            self.assertLessEqual(result['sealed']['source_rows'], 5)
+            self.assertLessEqual(result['live']['source_rows'], 5)
             self.assertEqual([(r['name'], r['uid']) for r in result['sealed']['view']],
                              [('quiet', 'q'), ('spare', 'p'), ('target', 'old')])
             self.assertEqual([(r['name'], r['uid']) for r in result['live']['view']],

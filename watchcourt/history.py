@@ -4,6 +4,9 @@ CREATE TABLE IF NOT EXISTS resource_versions(id TEXT PRIMARY KEY,name TEXT,uid T
 CREATE TABLE IF NOT EXISTS watch_events(id TEXT PRIMARY KEY,consumer TEXT,version INTEGER,resource TEXT,status TEXT);
 CREATE TABLE IF NOT EXISTS compact_marks(id TEXT PRIMARY KEY,resource TEXT,through INTEGER,at INTEGER);
 CREATE TABLE IF NOT EXISTS bookmarks(id TEXT PRIMARY KEY,consumer TEXT,version INTEGER,status TEXT);
+CREATE TABLE IF NOT EXISTS source_latest(name TEXT PRIMARY KEY,uid TEXT,version INTEGER,action TEXT);
+CREATE INDEX IF NOT EXISTS idx_source_latest_version ON source_latest(version);
+CREATE INDEX IF NOT EXISTS idx_resource_versions_name_version ON resource_versions(name,version);
 '''
 def handle(db,x):
     op=x['op']
@@ -11,6 +14,8 @@ def handle(db,x):
         prior=one(db,'SELECT MAX(version) v FROM resource_versions')
         if prior['v'] is not None and x['version']<=prior['v']:return {'decision':'stale_version'}
         db.execute('INSERT INTO resource_versions VALUES(?,?,?,?,?,?)',(x['id'],x['name'],x['uid'],x['version'],x['action'],x.get('body','')))
+        # Keep the per-name latest row in the same transaction view as the write itself.
+        db.execute('INSERT INTO source_latest(name,uid,version,action) VALUES(?,?,?,?) ON CONFLICT(name) DO UPDATE SET uid=excluded.uid,version=excluded.version,action=excluded.action',(x['name'],x['uid'],x['version'],x['action']))
         return {'decision':'version_written'}
     if op=='compact':
         prior=one(db,'SELECT MAX(through) v FROM compact_marks WHERE resource=?',(x['resource'],))

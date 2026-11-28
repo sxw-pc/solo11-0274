@@ -7,7 +7,12 @@ from pathlib import Path
 
 from .store import connect, rows, run
 
-SOURCE_QUERY = 'SELECT * FROM resource_versions WHERE version<=? ORDER BY version'
+# Verification statements issued by mirror finish against the source view.
+# The cache read is the authoritative range witness; point lookups only cover
+# names whose newest write crosses the authorization boundary.
+CACHE_QUERY = 'SELECT * FROM source_latest'
+BOUND_QUERY = 'SELECT * FROM resource_versions WHERE name=? AND version<=? ORDER BY version DESC LIMIT 1'
+TRACE_PREFIXES = (CACHE_QUERY, BOUND_QUERY.split('?')[0].rstrip())
 
 
 def operation(db, command, event_id, op, **fields):
@@ -37,8 +42,12 @@ def close_snapshot(db, receiver, cut, items):
         db.set_progress_handler(None, 0)
     views = rows(db, 'SELECT name,uid,version FROM mirror_entries WHERE consumer=? ORDER BY name',
                  (consumer,))
-    history_rows = sum(len(rows(db, statement)) for statement in traffic
-                       if statement.startswith(SOURCE_QUERY.split('?')[0]))
+    # Count rows actually returned by the verification statements, re-executing
+    # the captured (expanded) SQL rather than guessing from table sizes.
+    history_rows = 0
+    for statement in traffic:
+        if statement.startswith(TRACE_PREFIXES):
+            history_rows += len(rows(db, statement))
     intent = f'intent-{consumer}'
     proof = f'proof-{consumer}'
     operation(db, 'gate', intent, 'intent', consumer=consumer, name=receiver['target'],

@@ -1,0 +1,84 @@
+{
+  "source": [
+    [
+      10,
+      "amber"
+    ],
+    [
+      12,
+      "amber"
+    ],
+    [
+      14,
+      "green"
+    ],
+    [
+      16,
+      "green"
+    ],
+    [
+      20,
+      "blue"
+    ]
+  ],
+  "logs": {
+    "alpha-start": [
+      "amber",
+      10,
+      13
+    ],
+    "alpha-end": [
+      "green",
+      14,
+      16
+    ],
+    "beta-start": [
+      "amber",
+      11,
+      12
+    ],
+    "beta-end": [
+      "green",
+      15,
+      16
+    ]
+  },
+  "lanes": [
+    [
+      "alpha-start",
+      "alpha-end",
+      4,
+      5
+    ],
+    [
+      "beta-start",
+      "beta-end",
+      4,
+      5
+    ]
+  ],
+  "echo": [
+    [
+      "alpha-start",
+      "beta-start"
+    ],
+    [
+      "alpha-end",
+      "beta-end"
+    ]
+  ],
+  "papers": {
+    "separate": {
+      "alpha-start": 1,
+      "alpha-end": 3,
+      "beta-start": 2,
+      "beta-end": 4
+    },
+    "echo": {
+      "alpha-start": 2,
+      "alpha-end": 4,
+      "beta-start": 2,
+      "beta-end": 4
+    }
+  }
+}

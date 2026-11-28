@@ -65,12 +65,16 @@ def greedy(facts, anchor):
     return selected
 
 
-def publish(path, facts, anchor, plan, slots):
+def publish(path, facts, anchor, plan, slots, interlock):
     missing = sorted(REQUIRED - set.union(set(), *(pairs(row) for row in plan)))
     stale = sorted(set(plan) - facts.keys())
     if stale:
         decision = 'stale_profile'
-    elif missing or anchor not in plan or len(plan) != len(set(plan)):
+    elif not plan or plan[0] != anchor:
+        decision = 'invalid_anchor'
+    elif interlock and any(profile.count('1') > 1 for profile in plan[1:]):
+        decision = 'relay_interlock'
+    elif missing or len(plan) != len(set(plan)):
         decision = 'invalid_coverage'
     elif len(plan) > slots:
         decision = 'suite_slots_exhausted'
@@ -89,18 +93,20 @@ def publish(path, facts, anchor, plan, slots):
 
 def audit(fixture, directory):
     result = {}
-    for label, anchor, paper, slots, changed in (
-        ('shutdown','0000',fixture['shutdown'],5,False),
-        ('exercise','1111',fixture['exercise'],5,False),
-        ('ordinary-wide','0000',None,6,False),
-        ('ordinary-device','0000',None,5,False),
-        ('source-changed','0000',fixture['shutdown'],5,True),
+    for label, anchor, paper, slots, changed, interlock in (
+        ('shutdown','0000',fixture['shutdown'],5,False,False),
+        ('exercise','1111',fixture['exercise'],5,False,True),
+        ('ordinary-wide','0000',None,6,False,False),
+        ('ordinary-device','0000',None,5,False,False),
+        ('two-relays', '1111', ['1111','0011','0101','1001','1110'],5,False,True),
+        ('wrong-anchor', '1111', fixture['shutdown'],5,False,True),
+        ('source-changed','0000',fixture['shutdown'],5,True,False),
     ):
         ledger = directory / f'{label}-native.sqlite'
         with closing(connect(ledger)) as db:
             facts = native(db,fixture,changed)
         entry = publish(directory / f'{label}-output.sqlite', facts, anchor,
-                        greedy(facts,anchor) if paper is None else paper, slots)
+                        greedy(facts,anchor) if paper is None else paper, slots, interlock)
         entry.update(replay=replay(ledger), actual_receipt=facts.get('0011'))
         result[label]=entry
     assert result['shutdown']['cold'] == [(row,'read-'+row) for row in ('0000','0011','0101','1001','1110')]
@@ -110,6 +116,8 @@ def audit(fixture, directory):
     assert result['ordinary-device']['decision'] == 'suite_slots_exhausted' and not result['ordinary-device']['missing']
     assert result['source-changed']['decision'] == 'stale_profile' and result['source-changed']['stale'] == ['0011']
     assert result['shutdown']['actual_receipt'] == 'read-0011' and result['source-changed']['actual_receipt'] is None
+    assert result['two-relays']['decision'] == 'relay_interlock' and result['two-relays']['cold'] == []
+    assert result['wrong-anchor']['decision'] == 'invalid_anchor' and result['wrong-anchor']['cold'] == []
     assert result['ordinary-device']['cold'] == result['source-changed']['cold'] == []
     assert all(value['replay']['verified'] for value in result.values())
     return result

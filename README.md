@@ -38,9 +38,13 @@
 
 `python -m watchcourt gate --db state.sqlite --fixture fixtures/gate_failure.json`
 
+`python -m watchcourt gauge-restore --db state.sqlite --input '{"event_id":"band","id":"band","op":"restore","mode":"repair","consumer":"reader","device":"band.sqlite"}'`
+
 `python -m watchcourt demo --db demo.sqlite`
 
 `python -m watchcourt replay --db demo.sqlite`
+
+`python -m watchcourt.gauge_probe fixtures/gauge-sums.json`
 
 `python -m unittest discover -s tests -v`
 

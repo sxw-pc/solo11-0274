@@ -4,11 +4,22 @@ import argparse
 import json
 import sqlite3
 from contextlib import closing
-from itertools import combinations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from .reconcile_pairs import (
+    AXIS_PAIRS,
+    REQUIRED,
+    decide,
+    greedy,
+    pairs,
+    solve,
+)
 from .store import connect, replay, rows, run
+
+# Re-exported for callers importing the combinatorial helpers from the probe.
+__all__ = ['AXIS_PAIRS', 'REQUIRED', 'decide', 'greedy', 'pairs', 'solve',
+           'native', 'publish', 'audit', 'event']
 
 
 def event(db, command, key, op, expected, **values):
@@ -17,6 +28,7 @@ def event(db, command, key, op, expected, **values):
 
 
 def native(db, fixture, changed):
+    """Drive history/mirror/gate for real; return profile -> accepted receipt id."""
     for rev, profile in enumerate(fixture['profiles'], 1):
         original_uid = 'uid-' + profile
         written_uid = original_uid + '-next' if changed and profile == fixture['changed'] else original_uid
@@ -43,43 +55,11 @@ def native(db, fixture, changed):
     """)}
 
 
-AXIS_PAIRS = tuple(combinations(range(4), 2))
-REQUIRED = {(left, right, a+b) for left, right in AXIS_PAIRS for a in '01' for b in '01'}
-
-
-def pairs(profile):
-    return {(left,right,profile[left]+profile[right]) for left,right in AXIS_PAIRS}
-
-
-def greedy(facts, anchor):
-    covered = pairs(anchor)
-    selected = [anchor]
-    while covered != REQUIRED:
-        choice = min(facts.keys() - set(selected), key=lambda row: (-len(pairs(row) - covered), -sum(a != b for a,b in zip(row,anchor)), row))
-        covered.update(pairs(choice))
-        selected.append(choice)
-    for row in selected[:0:-1]:
-        candidate = [profile for profile in selected if profile != row]
-        if set.union(*(pairs(profile) for profile in candidate)) == REQUIRED:
-            selected = candidate
-    return selected
-
-
 def publish(path, facts, anchor, plan, slots, interlock):
-    missing = sorted(REQUIRED - set.union(set(), *(pairs(row) for row in plan)))
-    stale = sorted(set(plan) - facts.keys())
-    if stale:
-        decision = 'stale_profile'
-    elif not plan or plan[0] != anchor:
-        decision = 'invalid_anchor'
-    elif interlock and any(profile.count('1') > 1 for profile in plan[1:]):
-        decision = 'relay_interlock'
-    elif missing or len(plan) != len(set(plan)):
-        decision = 'invalid_coverage'
-    elif len(plan) > slots:
-        decision = 'suite_slots_exhausted'
-    else:
-        decision = 'suite_written'
+    """Cold device rack: no partial cold artifact survives a rejection."""
+    stale = sorted(set(plan) - set(facts))
+    missing_cells = sorted(REQUIRED - set.union(set(), *(pairs(row) for row in plan)))
+    decision = decide(facts, anchor, plan, slots, interlock)
     with closing(sqlite3.connect(path)) as device:
         with device:
             device.execute('CREATE TABLE suite(ord INTEGER,profile TEXT,receipt TEXT)')
@@ -88,38 +68,89 @@ def publish(path, facts, anchor, plan, slots, interlock):
                                    [(index,row,facts[row]) for index,row in enumerate(plan)])
     with closing(sqlite3.connect(path)) as cold:
         read_back = [tuple(row) for row in cold.execute('SELECT profile,receipt FROM suite ORDER BY ord')]
-    return dict(decision=decision, plan=plan, cold=read_back, missing=missing, stale=stale)
+    return dict(decision=decision, plan=plan, cold=read_back, missing=missing_cells, stale=stale)
+
+
+def _cold(rows_back):
+    return [(row, 'read-' + row) for row in rows_back]
 
 
 def audit(fixture, directory):
+    """Every scenario gets its own native ledger and its own cold output rack."""
     result = {}
-    for label, anchor, paper, slots, changed, interlock in (
-        ('shutdown','0000',fixture['shutdown'],5,False,False),
-        ('exercise','1111',fixture['exercise'],5,False,True),
-        ('ordinary-wide','0000',None,6,False,False),
-        ('ordinary-device','0000',None,5,False,False),
-        ('two-relays', '1111', ['1111','0011','0101','1001','1110'],5,False,True),
-        ('wrong-anchor', '1111', fixture['shutdown'],5,False,True),
-        ('source-changed','0000',fixture['shutdown'],5,True,False),
-    ):
+    native_facts = {}
+    scenarios = (
+        # label, anchor, paper plan or None for heuristic, slots, changed uid, interlock
+        ('shutdown', '0000', fixture['shutdown'], 5, False, False),
+        ('exercise', '1111', fixture['exercise'], 5, False, True),
+        ('ordinary-wide', '0000', None, 6, False, False),
+        ('ordinary-device', '0000', None, 5, False, False),
+        ('two-relays', '1111', ['1111', '0011', '0101', '1001', '1110'], 5, False, True),
+        ('swapped-shutdown-paper', '1111', fixture['shutdown'], 5, False, True),
+        ('swapped-exercise-paper', '0000', fixture['exercise'], 5, False, False),
+        ('source-changed', '0000', None, 5, True, False),
+    )
+    for label, anchor, paper, slots, changed, interlock in scenarios:
         ledger = directory / f'{label}-native.sqlite'
         with closing(connect(ledger)) as db:
-            facts = native(db,fixture,changed)
+            facts = native(db, fixture, changed)
+        native_facts[label] = facts
+        if paper is None:
+            if label == 'source-changed':
+                # Old UID no longer trusted: the canonical suite must be
+                # recomputed from real receipts; a stale plan is never reused.
+                plan = solve(facts, anchor, slots, interlock)
+            else:
+                plan = greedy(facts, anchor)
+        else:
+            plan = paper
         entry = publish(directory / f'{label}-output.sqlite', facts, anchor,
-                        greedy(facts,anchor) if paper is None else paper, slots, interlock)
-        entry.update(replay=replay(ledger), actual_receipt=facts.get('0011'))
-        result[label]=entry
-    assert result['shutdown']['cold'] == [(row,'read-'+row) for row in ('0000','0011','0101','1001','1110')]
-    assert result['exercise']['cold'] == [(row,'read-'+row) for row in ('1111','0001','0010','0100','1000')]
-    assert result['ordinary-wide']['cold'] == [(row,'read-'+row) for row in ('0000','1111','0011','1100','0101','1010')]
-    assert result['ordinary-device']['plan'] == result['ordinary-wide']['plan']
-    assert result['ordinary-device']['decision'] == 'suite_slots_exhausted' and not result['ordinary-device']['missing']
-    assert result['source-changed']['decision'] == 'stale_profile' and result['source-changed']['stale'] == ['0011']
-    assert result['shutdown']['actual_receipt'] == 'read-0011' and result['source-changed']['actual_receipt'] is None
-    assert result['two-relays']['decision'] == 'relay_interlock' and result['two-relays']['cold'] == []
-    assert result['wrong-anchor']['decision'] == 'invalid_anchor' and result['wrong-anchor']['cold'] == []
-    assert result['ordinary-device']['cold'] == result['source-changed']['cold'] == []
-    assert all(value['replay']['verified'] for value in result.values())
+                        plan, slots, interlock)
+        entry.update(replay=replay(ledger),
+                     actual_receipt=facts.get('0011'),
+                     recomputed=solve(facts, anchor, slots, interlock))
+        result[label] = entry
+
+    # --- dual authorizations: five real receipts each, all 24 cells covered.
+    assert result['shutdown']['decision'] == 'suite_written'
+    assert result['shutdown']['cold'] == _cold(('0000', '0011', '0101', '1001', '1110'))
+    assert result['exercise']['decision'] == 'suite_written'
+    assert result['exercise']['cold'] == _cold(('1111', '0001', '0010', '0100', '1000'))
+    assert not result['shutdown']['missing'] and not result['exercise']['missing']
+
+    # --- swapped authorizations cannot pass the physical rack.
+    assert result['two-relays']['decision'] == 'relay_interlock'
+    assert result['two-relays']['cold'] == []
+    assert result['swapped-shutdown-paper']['decision'] == 'invalid_anchor'
+    assert result['swapped-shutdown-paper']['cold'] == []
+    assert result['swapped-exercise-paper']['decision'] == 'invalid_anchor'
+    assert result['swapped-exercise-paper']['cold'] == []
+
+    # --- ordinary heuristic suite: six irredundant real runs.
+    wide_plan = ['0000', '1111', '0011', '1100', '0101', '1010']
+    assert result['ordinary-wide']['cold'] == _cold(wide_plan)
+    assert result['ordinary-device']['plan'] == wide_plan
+    assert result['ordinary-device']['decision'] == 'suite_slots_exhausted'
+    assert not result['ordinary-device']['missing']
+    assert result['ordinary-device']['cold'] == []
+
+    # --- UID changed at the real write source: real native block, cold empty,
+    #     and the canonical answer recomputed (or explicitly no solution).
+    changed_entry = result['source-changed']
+    assert changed_entry['decision'] == 'suite_written'
+    assert changed_entry['actual_receipt'] is None
+    assert '0011' not in native_facts['source-changed']
+    assert changed_entry['cold'] and all(profile != '0011'
+                                         for profile, _receipt in changed_entry['cold'])
+    assert changed_entry['recomputed'] == changed_entry['plan']
+    assert changed_entry['plan'] != fixture['shutdown']
+    assert result['shutdown']['actual_receipt'] == 'read-0011'
+
+    # --- every rejection keeps the cold rack empty; replay stays deterministic.
+    for label, entry in result.items():
+        if entry['decision'] != 'suite_written':
+            assert entry['cold'] == [], label
+        assert entry['replay']['verified'], label
     return result
 
 

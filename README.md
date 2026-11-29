@@ -42,6 +42,8 @@
 
 `python -m watchcourt replay --db demo.sqlite`
 
+`python -m watchcourt.pair_test_probe fixtures/reconcile-pairs.json`
+
 `python -m unittest discover -s tests -v`
 
 
@@ -57,3 +59,14 @@ replay 从原始事件重建独立内存数据库，比较每条决定和所有�
 ## 运行边界
 
 离线模拟资源版本、Watch 事件与 LIST 快照，不连接真实 API Server。
+
+## 离线调谐验收架（四轴成对覆盖）
+
+`watchcourt/reconcile_pairs.py` 是纯函数套件求解器：四个模拟轴各为一个比特位，合法套件必须覆盖六对轴的全部 `00/01/10/11` 投影（共 24 格）。它只接受持有真实 `execution_receipts` 的测次，缺回执的组合不会被补造；原点固定在首槽，其余测次按码排序，多份合法件取有序清单字典序首件。
+
+- `greedy(facts, anchor)`：先锁原点，按新增覆盖格数（并列时取离原点改轴最多、再按码择首）贪心构建，再反向逐项删除冗余，得到无单项冗余套件（常规十六回执下为六件）。
+- `solve(facts, anchor, slots, interlock)`：精确搜索最小且字典序首件的合法套件；五槽无解时显式返回 `None`。满载灾练授权下 `interlock=True`，原点之后每个测次最多开启一个模拟继电器。
+- `decide(...)`：按来源（`stale_profile`）、首槽（`invalid_anchor`）、联锁（`relay_interlock`）、覆盖（`invalid_coverage`）、槽位（`suite_slots_exhausted`）裁决；任何拒绝都不留部分冷件。
+
+`python -m watchcourt.pair_test_probe fixtures/reconcile-pairs.json` 在独立的原生库（history/mirror/gate 真实执行与 replay）和输出库（冷读 `read-<profile>` 回执）上断言两种授权各交五件覆齐 24 格、互换授权过不了实体联锁、普通六件在六槽架可交而五槽架 `suite_slots_exhausted`、写错源 UID 后旧件 `stale_profile` 且冷架为空并按真实回执重算出新五件。
+

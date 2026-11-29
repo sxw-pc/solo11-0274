@@ -42,6 +42,12 @@
 
 `python -m watchcourt replay --db demo.sqlite`
 
+`python -m watchcourt.load_surface fixtures/load-surface.json`
+
+`python -m watchcourt.load_surface produce --native guard-native.sqlite --output guard.sqlite --fixture fixtures/load-surface.json --contract guard`
+
+`python -m watchcourt.load_surface produce --native maintenance-native.sqlite --output maintenance.sqlite --fixture fixtures/load-surface.json --contract maintenance`
+
 `python -m unittest discover -s tests -v`
 
 
@@ -51,6 +57,16 @@
 每条命令必须有唯一 `event_id`。同一编号及内容重试返回原结果；同一编号不同内容返回 `event_identity_conflict`。事件输入、结果与业务表在一个 `BEGIN IMMEDIATE` 事务中写入。
 
 replay 从原始事件重建独立内存数据库，比较每条决定和所有业务表；它校验的是本地确定性，不代表已接入真实 Kubernetes、云平台或硬件。
+
+## 二维负载阈面出件
+
+`watchcourt/load_surface.py` 提供离线调谐台的阈面出件入口。
+
+* `install(path, samples, card, contract, levels, budget, step)` 是本地接件器：接收纸样（来源回执与逐档阈值），核对来源、整数槽位、双轴偏序、真实副本步幅、守护下限与维修预算，然后在一个 `BEGIN IMMEDIATE` 事务内整体替换冷表 `surface`；任何拒件都会留下冷空表。
+* `produce(native, output, contract, ...)` 是正式入口：从原生采样账的当前实际受执回执读取样本（镜像中可见 UID 对应的已执行回执），精确求解整数最小损失阈面，再交给 `install`。它不枚举阈值笛卡尔组合，最多支持 96 个稀疏负载档。守护契约只允许上抬，交付逐档最小上包络；维修契约允许上下调，按队列、副本升序后的整表字典序取并列首件。
+* 阈值为 `0..levels-1` 的整数，权重为正整数，相同 `(queue, replicas)` 坐标不能作为不同调谐档。
+* `python -m watchcourt.load_surface produce --fixture ...` 先按真实历史、镜像与门禁链路灌入样本，再装件；加 `--total-order` 将普通全序作为额外约束。拒件时退出码为 2。
+* `audit` 保留四档小规模枚举，作为人工真值的独立断言。
 
 
 

@@ -38,6 +38,10 @@
 
 `python -m watchcourt gate --db state.sqlite --fixture fixtures/gate_failure.json`
 
+`python -m watchcourt observation-prefix --fixture fixtures/observation-prefix.json`
+
+`python -B -m watchcourt.observation_prefix_probe fixtures/observation-prefix.json`
+
 `python -m watchcourt demo --db demo.sqlite`
 
 `python -m watchcourt replay --db demo.sqlite`
